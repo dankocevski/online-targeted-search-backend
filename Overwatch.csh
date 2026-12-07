@@ -26,9 +26,12 @@ if ( "${count}" > 2 ) then
 		set message_basename = `basename $message`	
 		set logfile = `echo $message_basename | sed 's/.msg/.log/g'`  
 
-		# Execute the script
-		echo "/usr/bin/python /Home/eud/dkocevsk/Analysis/TargetedSearch/scripts/ReportParser_v2.py $message >& $logDirectory/$logfile"
-		env /usr/bin/python /Home/eud/dkocevsk/Analysis/TargetedSearch/scripts/ReportParser_v2.py $message >& $logDirectory/$logfile
+		# Append a record of each attempt, including retries.
+		echo "Processing $message (log: $logDirectory/$logfile)"
+		printf '\n[%s] Parser started for %s\n' "`date -u +%Y-%m-%dT%H:%M:%SZ`" "$message" >>! "$logDirectory/$logfile"
+		env /usr/bin/python /Home/eud/dkocevsk/Analysis/TargetedSearch/scripts/ReportParser_v2.py "$message" >>&! "$logDirectory/$logfile"
+		set parserStatus = $status
+		printf '\n[%s] Parser exited with status %d\n' "`date -u +%Y-%m-%dT%H:%M:%SZ`" "$parserStatus" >>! "$logDirectory/$logfile"
 
 		# Remove the message from the queue
 		rm $message

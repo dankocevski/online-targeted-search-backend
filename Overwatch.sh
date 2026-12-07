@@ -20,8 +20,17 @@ for message in "$queueDirectory"/*.msg; do
 
     printf 'Processing %s (log: %s)\n' "$message" "$logfile"
 
-    # Run the parser and handle its exit status
-    if "$python" "$parser" "$message" > "$logfile" 2>&1; then
+    # Append a record of each attempt, including retries.
+    if (
+        printf '\n[%s] Parser started for %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$message" || exit $?
+        if "$python" "$parser" "$message"; then
+            status=0
+        else
+            status=$?
+        fi
+        printf '\n[%s] Parser exited with status %d\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$status"
+        exit "$status"
+    ) >> "$logfile" 2>&1; then
         rm -- "$message" || exit $?
     else
         status=$?
